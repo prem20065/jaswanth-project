@@ -1,0 +1,25 @@
+# Dependency directories
+node_modules/
+**/node_modules/
+
+# Environment configurations containing secrets
+.env
+**/.env
+
+# Build directories
+dist/
+**/dist/
+build/
+**/build/
+
+# Log files
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# System and editor files
+.DS_Store
+.vscode/
+.idea/
+Thumbs.db
