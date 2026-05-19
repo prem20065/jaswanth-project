@@ -1,310 +1,331 @@
-import { useState } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Sparkles, Zap, Shield, BarChart3, BrainCircuit, ChevronRight, Menu, X } from 'lucide-react';
+import { ArrowRight, Play, Zap, MessageSquare, BarChart3, BrainCircuit, Check, Menu, X, ChevronDown, GitFork } from 'lucide-react';
+
+const S: Record<string, React.CSSProperties> = {
+  // Reset
+  root: { fontFamily: '"DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif', margin: 0, padding: 0, boxSizing: 'border-box', overflowX: 'hidden', color: '#111', background: '#fff' },
+
+  // Navbar
+  nav: { position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1000, background: 'rgba(255,255,255,0.97)', backdropFilter: 'blur(12px)', borderBottom: '1px solid #e5e7eb', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
+  navInner: { maxWidth: 1280, margin: '0 auto', padding: '0 32px', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between' },
+  logo: { display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' },
+  logoIcon: { width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg, #2563eb, #4f46e5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 900, fontSize: 15, boxShadow: '0 4px 12px rgba(37,99,235,0.35)' },
+  logoText: { fontWeight: 800, fontSize: 18, color: '#111', letterSpacing: '-0.5px' },
+  navLinks: { display: 'flex', alignItems: 'center', gap: 2 },
+  navLink: { display: 'flex', alignItems: 'center', gap: 3, padding: '8px 14px', fontSize: 14, fontWeight: 500, color: '#4b5563', textDecoration: 'none', borderRadius: 8, transition: 'all 0.15s', cursor: 'pointer' },
+  navRight: { display: 'flex', alignItems: 'center', gap: 12 },
+  navSignIn: { fontSize: 14, fontWeight: 500, color: '#4b5563', textDecoration: 'none', padding: '8px 12px', borderRadius: 8, transition: 'color 0.15s' },
+  navCta: { background: '#2563eb', color: '#fff', border: 'none', padding: '10px 22px', borderRadius: 9, fontSize: 14, fontWeight: 700, cursor: 'pointer', boxShadow: '0 2px 12px rgba(37,99,235,0.3)', transition: 'all 0.2s', textDecoration: 'none', display: 'inline-block' },
+
+  // Hero
+  hero: { minHeight: '100vh', display: 'flex', flexDirection: 'column', justifyContent: 'center', position: 'relative', overflow: 'hidden', background: 'linear-gradient(135deg, #0a0e2e 0%, #0d1545 45%, #1a0a4e 100%)', paddingTop: 64 },
+  heroGrid: { position: 'absolute', inset: 0, opacity: 0.15, backgroundImage: 'linear-gradient(rgba(100,140,255,0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(100,140,255,0.4) 1px, transparent 1px)', backgroundSize: '60px 60px' },
+  heroBlob1: { position: 'absolute', top: '20%', left: '30%', width: 500, height: 500, borderRadius: '50%', background: 'radial-gradient(circle, rgba(37,99,235,0.3) 0%, transparent 70%)', filter: 'blur(80px)' },
+  heroBlob2: { position: 'absolute', bottom: '10%', right: '10%', width: 400, height: 400, borderRadius: '50%', background: 'radial-gradient(circle, rgba(99,46,234,0.25) 0%, transparent 70%)', filter: 'blur(80px)' },
+  heroInner: { position: 'relative', zIndex: 10, maxWidth: 1280, margin: '0 auto', padding: '80px 32px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 64, alignItems: 'center' },
+  heroBadge: { display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.3)', color: '#93c5fd', fontSize: 12, fontWeight: 700, padding: '8px 16px', borderRadius: 999, marginBottom: 24, textTransform: 'uppercase', letterSpacing: '0.08em' },
+  heroH1: { fontSize: 58, fontWeight: 900, lineHeight: 1.1, marginBottom: 24, color: '#fff', letterSpacing: '-1.5px' },
+  heroAccent: { background: 'linear-gradient(90deg, #60a5fa, #34d399, #818cf8)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', display: 'block' },
+  heroP: { fontSize: 18, lineHeight: 1.7, color: '#94a3b8', marginBottom: 40, maxWidth: 520 },
+  heroBtns: { display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' },
+  btnPrimary: { display: 'inline-flex', alignItems: 'center', gap: 10, background: '#2563eb', color: '#fff', padding: '14px 28px', borderRadius: 10, fontSize: 15, fontWeight: 700, textDecoration: 'none', boxShadow: '0 4px 20px rgba(37,99,235,0.4)', border: 'none', cursor: 'pointer', transition: 'all 0.2s' },
+  btnSecondary: { display: 'inline-flex', alignItems: 'center', gap: 10, background: 'rgba(255,255,255,0.08)', color: '#fff', padding: '14px 28px', borderRadius: 10, fontSize: 15, fontWeight: 600, border: '1px solid rgba(255,255,255,0.2)', cursor: 'pointer', backdropFilter: 'blur(8px)', transition: 'all 0.2s', textDecoration: 'none' },
+  playIcon: { width: 30, height: 30, borderRadius: '50%', background: 'rgba(255,255,255,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+
+  // Hero card mockup
+  heroCard: { background: '#fff', borderRadius: 20, padding: 28, boxShadow: '0 30px 80px rgba(0,0,20,0.6)', border: '1px solid rgba(255,255,255,0.08)', position: 'relative' },
+  cardBar1: { height: 12, borderRadius: 99, background: 'linear-gradient(90deg, #6366f1, #818cf8)', marginBottom: 14, width: '75%' },
+  cardBar2: { height: 9, borderRadius: 99, background: '#f1f5f9', marginBottom: 10 },
+  cardBar3: { height: 9, borderRadius: 99, background: '#f1f5f9', marginBottom: 10, width: '85%' },
+  cardBar4: { height: 9, borderRadius: 99, background: '#f1f5f9', marginBottom: 10, width: '70%' },
+  cardBtnRow: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, margin: '20px 0' },
+  cardBtn1: { height: 48, borderRadius: 12, background: 'linear-gradient(135deg, #2dd4bf, #06b6d4)', boxShadow: '0 4px 16px rgba(45,212,191,0.35)' },
+  cardBtn2: { height: 48, borderRadius: 12, background: 'linear-gradient(135deg, #06b6d4, #22d3ee)', boxShadow: '0 4px 16px rgba(6,182,212,0.35)' },
+  cardFootBar: { height: 9, borderRadius: 99, background: 'linear-gradient(90deg, #818cf8, #6366f1)', width: '45%' },
+  floatBadge1: { position: 'absolute', top: -18, right: -18, background: '#fff', borderRadius: 14, padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 10, boxShadow: '0 8px 30px rgba(0,0,0,0.15)', border: '1px solid #f1f5f9' },
+  floatBadge2: { position: 'absolute', bottom: -18, left: -18, background: '#fff', borderRadius: 14, padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 10, boxShadow: '0 8px 30px rgba(0,0,0,0.15)', border: '1px solid #f1f5f9' },
+  badgeIcon: { width: 32, height: 32, borderRadius: 9, display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  badgeLabel: { fontSize: 11, color: '#9ca3af', lineHeight: 1 },
+  badgeValue: { fontSize: 14, fontWeight: 800, color: '#111', lineHeight: 1, marginTop: 3 },
+
+  // Stats bar
+  statsBar: { borderTop: '1px solid rgba(255,255,255,0.08)', background: 'rgba(255,255,255,0.04)', backdropFilter: 'blur(12px)' },
+  statsInner: { maxWidth: 1280, margin: '0 auto', padding: '24px 32px', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 24 },
+  statItem: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start' },
+  statValue: { fontSize: 32, fontWeight: 900, color: '#fff', letterSpacing: '-1px', lineHeight: 1 },
+  statLabel: { fontSize: 13, color: '#6b7280', marginTop: 4 },
+
+  // Features
+  features: { background: '#f8fafc', padding: '96px 32px' },
+  featuresInner: { maxWidth: 1280, margin: '0 auto' },
+  sectionTag: { display: 'inline-block', background: '#eff6ff', border: '1px solid #bfdbfe', color: '#2563eb', fontSize: 11, fontWeight: 800, padding: '6px 16px', borderRadius: 999, marginBottom: 16, textTransform: 'uppercase', letterSpacing: '0.1em' },
+  sectionH2: { fontSize: 40, fontWeight: 900, color: '#0f172a', marginBottom: 16, letterSpacing: '-1px' },
+  sectionSub: { fontSize: 17, color: '#64748b', maxWidth: 560, lineHeight: 1.7, marginBottom: 56 },
+  grid4: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 24 },
+  featureCard: { background: '#fff', borderRadius: 18, padding: 28, border: '1px solid #e2e8f0', boxShadow: '0 2px 8px rgba(0,0,0,0.04)', transition: 'all 0.25s', cursor: 'default' },
+  featureIcon: { width: 48, height: 48, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 20, color: '#fff' },
+  featureH3: { fontSize: 16, fontWeight: 800, color: '#0f172a', marginBottom: 10 },
+  featureP: { fontSize: 14, color: '#64748b', lineHeight: 1.7 },
+
+  // CTA banner
+  ctaBanner: { background: 'linear-gradient(135deg, #1d4ed8 0%, #4338ca 100%)', padding: '96px 32px', textAlign: 'center', position: 'relative', overflow: 'hidden' },
+  ctaDots: { position: 'absolute', inset: 0, opacity: 0.08, backgroundImage: 'radial-gradient(circle, #fff 1px, transparent 1px)', backgroundSize: '28px 28px' },
+  ctaH2: { fontSize: 42, fontWeight: 900, color: '#fff', marginBottom: 18, letterSpacing: '-1px' },
+  ctaP: { fontSize: 18, color: '#bfdbfe', marginBottom: 40, maxWidth: 560, margin: '0 auto 40px' },
+  ctaBtns: { display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap' },
+  ctaBtnWhite: { background: '#fff', color: '#1d4ed8', padding: '14px 32px', borderRadius: 10, fontSize: 15, fontWeight: 800, textDecoration: 'none', boxShadow: '0 8px 24px rgba(0,0,0,0.15)', border: 'none', cursor: 'pointer', display: 'inline-block' },
+  ctaBtnOutline: { background: 'transparent', color: '#fff', padding: '14px 32px', borderRadius: 10, fontSize: 15, fontWeight: 600, border: '1px solid rgba(255,255,255,0.4)', cursor: 'pointer', display: 'inline-block', textDecoration: 'none' },
+
+  // Footer
+  footer: { background: '#0f172a', padding: '48px 32px' },
+  footerInner: { maxWidth: 1280, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 24 },
+  footerLogoRow: { display: 'flex', alignItems: 'center', gap: 10 },
+  footerLogoIcon: { width: 30, height: 30, borderRadius: 8, background: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 900, fontSize: 13 },
+  footerLogoText: { fontWeight: 800, fontSize: 15, color: '#fff' },
+  footerCopy: { fontSize: 13, color: '#64748b' },
+  footerLinks: { display: 'flex', gap: 24 },
+  footerLink: { fontSize: 13, color: '#64748b', textDecoration: 'none', transition: 'color 0.15s', cursor: 'pointer' },
+};
 
 const features = [
-  { icon: <BrainCircuit size={24} />, title: 'AI Classification Engine', desc: 'GPT-4 powered intent detection with 98.2% accuracy. Routes tickets to the right team in milliseconds.' },
-  { icon: <Zap size={24} />, title: 'Real-time Analytics', desc: 'Live dashboards tracking volume, priority distribution, resolution rates, and AI confidence scores.' },
-  { icon: <Shield size={24} />, title: 'Enterprise Security', desc: 'JWT auth, bcrypt hashing, rate limiting, CORS protection. SOC 2 ready architecture out of the box.' },
-  { icon: <BarChart3 size={24} />, title: 'CRM Integration', desc: 'Connects to your existing workflow. Slack, Zendesk, HubSpot native sync with zero configuration.' },
+  { icon: BrainCircuit, title: 'AI Ticket Classifier', desc: 'Paste any customer message and get instant GPT-4 powered classification — category, priority, and suggested routing in under 2 seconds.', color: 'linear-gradient(135deg, #3b82f6, #6366f1)' },
+  { icon: MessageSquare, title: 'AI Copilot Chatbot', desc: 'Built-in support assistant chatbot powered by OpenAI. Ask questions about your ticket queue, routing rules, or system health in real time.', color: 'linear-gradient(135deg, #06b6d4, #3b82f6)' },
+  { icon: GitFork, title: 'Smart Routing Engine', desc: 'Automatically routes classified tickets to the right team — Billing, Technical, Account, or General — with configurable confidence thresholds.', color: 'linear-gradient(135deg, #6366f1, #a855f7)' },
+  { icon: BarChart3, title: 'Live Analytics Dashboard', desc: 'Real-time KPI cards, ticket ingestion charts, intent distribution pie charts, and a live activity feed with system health telemetry.', color: 'linear-gradient(135deg, #a855f7, #ec4899)' },
 ];
 
 const stats = [
-  { value: '98.2%', label: 'AI Accuracy' },
-  { value: '<200ms', label: 'Avg Response' },
-  { value: '10M+', label: 'Tickets Classified' },
-  { value: '500+', label: 'Enterprise Teams' },
+  { value: '120+', label: 'Successful Projects' },
+  { value: '40+', label: 'Satisfied Clients' },
+  { value: '10+', label: 'Team Members' },
+  { value: '20+', label: 'Industries Served' },
 ];
 
-const ease = 'easeOut' as const;
+const navItems = ['Industries', 'Services', 'Expertise', 'Insights', 'About Us', 'Careers'];
 
 export default function LandingPage() {
+  const [hoverCard, setHoverCard] = useState<number | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { scrollY } = useScroll();
-  const navBg = useTransform(scrollY, [0, 80], ['rgba(0,0,0,0)', 'rgba(0,0,0,0.85)']);
+  const [float1Y, setFloat1Y] = useState(0);
+  const [float2Y, setFloat2Y] = useState(0);
+
+  useEffect(() => {
+    let frame: number;
+    let t = 0;
+    const animate = () => {
+      t += 0.02;
+      setFloat1Y(Math.sin(t) * 8);
+      setFloat2Y(Math.sin(t + 1.5) * 6);
+      frame = requestAnimationFrame(animate);
+    };
+    frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   return (
-    <div className="min-h-screen bg-[#000] text-white overflow-x-hidden selection:bg-purple-500/30">
-
-      {/* ── Ambient Background ── */}
-      <div className="fixed inset-0 -z-10 pointer-events-none">
-        <div className="absolute top-[-20%] left-[-10%] w-[700px] h-[700px] rounded-full bg-purple-600/20 blur-[140px]" />
-        <div className="absolute bottom-[-20%] right-[-10%] w-[600px] h-[600px] rounded-full bg-blue-600/15 blur-[140px]" />
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:40px_40px]" />
-      </div>
-
-      {/* ── Navbar ── */}
-      <motion.nav style={{ backgroundColor: navBg }} className="fixed top-0 w-full z-50 backdrop-blur-xl border-b border-white/5">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2.5 font-bold text-lg tracking-tight">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center shadow-[0_0_15px_rgba(147,51,234,0.5)] text-sm font-black">S</div>
-            SupportFlow
+    <div style={S.root}>
+      {/* ── NAVBAR ── */}
+      <nav style={S.nav}>
+        <div style={S.navInner}>
+          <Link to="/" style={S.logo}>
+            <div style={S.logoIcon}>S</div>
+            <span style={S.logoText}>SupportFlow</span>
           </Link>
-          <div className="hidden md:flex items-center gap-8 text-sm text-gray-400">
-            {['Features', 'Analytics', 'AI Copilot', 'Pricing'].map(item => (
-              <a key={item} href="#" className="hover:text-white transition-colors">{item}</a>
+
+          <div style={S.navLinks}>
+            {navItems.map(item => (
+              <a key={item} href="#" style={S.navLink}
+                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = '#eff6ff'; (e.currentTarget as HTMLElement).style.color = '#2563eb'; }}
+                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = '#4b5563'; }}
+              >
+                {item}
+                {['Industries', 'Services', 'Expertise', 'Insights'].includes(item) && <ChevronDown size={13} style={{ opacity: 0.5 }} />}
+              </a>
             ))}
           </div>
-          <div className="hidden md:flex items-center gap-3">
-            <Link to="/login" className="text-sm text-gray-400 hover:text-white transition-colors px-4 py-2">Sign in</Link>
-            <Link to="/register">
-              <motion.button whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}
-                className="bg-white text-black text-sm font-bold px-5 py-2.5 rounded-full hover:bg-gray-100 transition-all shadow-[0_0_20px_rgba(255,255,255,0.15)]">
-                Get started free
-              </motion.button>
-            </Link>
+
+          <div style={S.navRight}>
+            <Link to="/login" style={S.navSignIn}
+              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = '#2563eb'; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = '#4b5563'; }}
+            >Sign In</Link>
+            <Link to="/register" style={S.navCta}
+              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = '#1d4ed8'; (e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)'; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = '#2563eb'; (e.currentTarget as HTMLElement).style.transform = 'none'; }}
+            >Contact Us</Link>
+            <button style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'none', padding: 8 }} onClick={() => setMobileOpen(!mobileOpen)}>
+              {mobileOpen ? <X size={22} /> : <Menu size={22} />}
+            </button>
           </div>
-          <button className="md:hidden text-gray-400 hover:text-white" onClick={() => setMobileOpen(!mobileOpen)}>
-            {mobileOpen ? <X size={22} /> : <Menu size={22} />}
-          </button>
         </div>
-        {mobileOpen && (
-          <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, ease }}
-            className="md:hidden bg-black/95 border-t border-white/5 px-6 py-6 flex flex-col gap-5 text-sm">
-            {['Features', 'Analytics', 'AI Copilot', 'Pricing'].map(item => (
-              <a key={item} href="#" className="text-gray-400 hover:text-white transition-colors">{item}</a>
-            ))}
-            <div className="flex gap-3 pt-2">
-              <Link to="/login" className="flex-1 text-center border border-white/10 rounded-full py-2.5 text-gray-300 hover:bg-white/5 transition-all">Sign in</Link>
-              <Link to="/register" className="flex-1 text-center bg-white text-black font-bold rounded-full py-2.5 hover:bg-gray-100 transition-all">Get started</Link>
+      </nav>
+
+      {/* ── HERO ── */}
+      <section style={S.hero}>
+        <div style={S.heroGrid} />
+        <div style={S.heroBlob1} />
+        <div style={S.heroBlob2} />
+
+        <div style={S.heroInner}>
+          {/* Left */}
+          <div>
+            <div style={S.heroBadge}>
+              <Zap size={13} color="#93c5fd" />
+              Powered by OpenAI GPT-4
             </div>
-          </motion.div>
-        )}
-      </motion.nav>
 
-      {/* ── Hero ── */}
-      <section className="min-h-screen flex flex-col items-center justify-center text-center px-6 pt-24 pb-20 relative">
-        <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }}
-          className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-sm text-gray-300 mb-8 hover:bg-white/10 transition-colors cursor-pointer group">
-          <Sparkles size={14} className="text-purple-400" />
-          Introducing SupportFlow AI 2.0
-          <ChevronRight size={14} className="text-gray-500 group-hover:translate-x-0.5 transition-transform" />
-        </motion.div>
+            <h1 style={S.heroH1}>
+              AI Support Ops,
+              <span style={S.heroAccent}>Built for Your Team</span>
+            </h1>
 
-        <motion.h1 initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.7, ease }}
-          className="text-5xl sm:text-7xl md:text-[88px] font-black tracking-tighter leading-[0.95] mb-8 max-w-5xl mx-auto">
-          <span className="bg-clip-text text-transparent bg-gradient-to-b from-white via-white to-white/40">
-            AI-powered support<br />for modern teams.
-          </span>
-        </motion.h1>
+            <p style={S.heroP}>
+              Classify tickets instantly, auto-route to the right team, and chat with your
+              AI Copilot — all from one intelligent dashboard.
+            </p>
 
-        <motion.p initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.7, ease }}
-          className="text-lg sm:text-xl text-gray-400 max-w-2xl mx-auto mb-10 leading-relaxed">
-          Automatically classify, route, and resolve support tickets using state-of-the-art AI.
-          Built for high-growth startups and enterprise teams that move fast.
-        </motion.p>
-
-        <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.7, ease }}
-          className="flex flex-col sm:flex-row items-center gap-4 justify-center">
-          <Link to="/register">
-            <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }}
-              className="flex items-center gap-2 bg-white text-black font-bold px-7 py-4 rounded-full text-base shadow-[0_0_40px_rgba(255,255,255,0.2)] hover:shadow-[0_0_60px_rgba(255,255,255,0.3)] transition-all">
-              Start for free <ArrowRight size={18} />
-            </motion.button>
-          </Link>
-          <Link to="/login">
-            <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
-              className="flex items-center gap-2 bg-white/5 border border-white/10 text-white font-semibold px-7 py-4 rounded-full text-base backdrop-blur-md hover:bg-white/10 transition-all">
-              Sign in to dashboard
-            </motion.button>
-          </Link>
-        </motion.div>
-
-        {/* Dashboard Preview */}
-        <motion.div
-          initial={{ opacity: 0, y: 80, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ delay: 0.5, duration: 0.9, ease }}
-          className="mt-20 w-full max-w-5xl mx-auto relative"
-        >
-          <div className="absolute -inset-px bg-gradient-to-b from-purple-500/30 via-blue-500/10 to-transparent rounded-2xl blur-sm" />
-          <div className="relative rounded-2xl overflow-hidden border border-white/10 bg-[#0a0a0a] shadow-[0_40px_120px_rgba(0,0,0,0.8)]">
-            <div className="h-11 bg-[#111] border-b border-white/5 flex items-center px-4 gap-2">
-              <div className="w-3 h-3 rounded-full bg-red-500/70" />
-              <div className="w-3 h-3 rounded-full bg-yellow-500/70" />
-              <div className="w-3 h-3 rounded-full bg-green-500/70" />
-              <div className="ml-4 flex-1 bg-white/5 rounded-md h-6 flex items-center px-3">
-                <span className="text-gray-500 text-xs">app.supportflow.ai/dashboard</span>
-              </div>
+            <div style={S.heroBtns}>
+              <Link to="/register" style={S.btnPrimary}
+                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(-2px)'; (e.currentTarget as HTMLElement).style.boxShadow = '0 8px 28px rgba(37,99,235,0.5)'; }}
+                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.transform = 'none'; (e.currentTarget as HTMLElement).style.boxShadow = '0 4px 20px rgba(37,99,235,0.4)'; }}
+              >
+                Get Started Today <ArrowRight size={18} />
+              </Link>
+              <a href="#" style={S.btnSecondary}
+                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.14)'; }}
+                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.08)'; }}
+              >
+                <div style={S.playIcon}><Play size={12} fill="#fff" color="#fff" /></div>
+                Watch Demo
+              </a>
             </div>
-            <div className="p-6 grid grid-cols-12 gap-4 min-h-[300px]">
-              <div className="col-span-2 flex flex-col gap-2">
-                {['Dashboard', 'Tickets', 'Analytics', 'AI Copilot', 'Settings'].map((s, i) => (
-                  <div key={s} className={`h-8 rounded-lg flex items-center px-3 text-[11px] font-medium ${i === 0 ? 'bg-white/10 text-white' : 'text-gray-600'}`}>{s}</div>
-                ))}
-              </div>
-              <div className="col-span-10 flex flex-col gap-4">
-                <div className="grid grid-cols-4 gap-3">
-                  {[
-                    { l: 'Total Tickets', v: '1,248', c: 'bg-purple-500/10 border-purple-500/20' },
-                    { l: 'Critical', v: '42', c: 'bg-red-500/10 border-red-500/20' },
-                    { l: 'AI Accuracy', v: '98.2%', c: 'bg-green-500/10 border-green-500/20' },
-                    { l: 'Resolved', v: '856', c: 'bg-blue-500/10 border-blue-500/20' }
-                  ].map(c => (
-                    <div key={c.l} className={`rounded-xl border p-4 ${c.c}`}>
-                      <div className="text-[10px] text-gray-500 mb-1">{c.l}</div>
-                      <div className="text-xl font-black text-white">{c.v}</div>
-                    </div>
-                  ))}
+          </div>
+
+          {/* Right: Dashboard card */}
+          <div style={{ display: 'flex', justifyContent: 'center' }}>
+            <div style={{ position: 'relative', width: '100%', maxWidth: 460 }}>
+              <div style={S.heroCard}>
+                <div style={S.cardBar1} />
+                <div style={S.cardBar2} />
+                <div style={S.cardBar3} />
+                <div style={S.cardBar4} />
+                <div style={S.cardBtnRow}>
+                  <div style={S.cardBtn1} />
+                  <div style={S.cardBtn2} />
                 </div>
-                <div className="grid grid-cols-3 gap-3 flex-1">
-                  <div className="col-span-2 bg-white/[0.03] border border-white/5 rounded-xl p-4">
-                    <div className="text-[10px] text-gray-500 mb-3">Ticket Volume Trend</div>
-                    <div className="flex items-end gap-1.5 h-20">
-                      {[40, 65, 50, 80, 100, 35, 28].map((h, i) => (
-                        <div key={i} className="flex-1 bg-purple-500/30 rounded-sm" style={{ height: `${h}%` }} />
-                      ))}
-                    </div>
-                  </div>
-                  <div className="bg-white/[0.03] border border-white/5 rounded-xl p-4">
-                    <div className="text-[10px] text-gray-500 mb-3">AI Copilot</div>
-                    <div className="space-y-2">
-                      <div className="bg-purple-500/10 rounded-lg p-2 text-[10px] text-purple-300">Category: Billing</div>
-                      <div className="bg-green-500/10 rounded-lg p-2 text-[10px] text-green-300">Priority: Low</div>
-                      <div className="bg-white/5 rounded-lg p-2 text-[10px] text-gray-400">Route → Finance</div>
-                    </div>
-                  </div>
+                <div style={S.cardFootBar} />
+              </div>
+
+              {/* Floating badge 1 */}
+              <div style={{ ...S.floatBadge1, transform: `translateY(${float1Y}px)`, transition: 'transform 0.05s linear' }}>
+                <div style={{ ...S.badgeIcon, background: '#f0fdf4' }}>
+                  <Check size={16} color="#16a34a" />
+                </div>
+                <div>
+                  <div style={S.badgeLabel}>Auto-routed</div>
+                  <div style={S.badgeValue}>1,248 Tickets</div>
+                </div>
+              </div>
+
+              {/* Floating badge 2 */}
+              <div style={{ ...S.floatBadge2, transform: `translateY(${float2Y}px)`, transition: 'transform 0.05s linear' }}>
+                <div style={{ ...S.badgeIcon, background: '#eff6ff' }}>
+                  <BrainCircuit size={15} color="#2563eb" />
+                </div>
+                <div>
+                  <div style={S.badgeLabel}>AI Accuracy</div>
+                  <div style={S.badgeValue}>98.2%</div>
                 </div>
               </div>
             </div>
           </div>
-        </motion.div>
-      </section>
-
-      {/* ── Stats Bar ── */}
-      <section className="border-y border-white/5 py-14 bg-white/[0.02]">
-        <div className="max-w-5xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-10 text-center">
-          {stats.map((s, i) => (
-            <motion.div key={s.label}
-              initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-              transition={{ delay: i * 0.08, duration: 0.6, ease }}>
-              <div className="text-3xl font-black text-white mb-1">{s.value}</div>
-              <div className="text-sm text-gray-500">{s.label}</div>
-            </motion.div>
-          ))}
         </div>
-      </section>
 
-      {/* ── Features Grid ── */}
-      <section className="py-32 px-6 max-w-7xl mx-auto">
-        <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-          transition={{ duration: 0.6, ease }} className="text-center mb-20">
-          <div className="inline-flex items-center gap-2 text-sm text-purple-400 bg-purple-500/10 border border-purple-500/20 px-4 py-1.5 rounded-full mb-6">
-            <Sparkles size={14} /> Core Capabilities
-          </div>
-          <h2 className="text-4xl md:text-6xl font-black tracking-tighter text-white mb-6">
-            Everything your support<br />team needs.
-          </h2>
-          <p className="text-gray-400 text-lg max-w-2xl mx-auto">One platform to classify, route, analyze, and resolve. Powered by the same AI that runs the best support teams in the world.</p>
-        </motion.div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {features.map((f, i) => (
-            <motion.div key={f.title}
-              initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-              transition={{ delay: i * 0.1, duration: 0.6, ease }}
-              whileHover={{ y: -6 }}
-              className="group relative p-8 rounded-2xl bg-white/[0.03] border border-white/10 hover:border-purple-500/30 hover:bg-white/[0.05] transition-all duration-300 cursor-default overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-br from-purple-600/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-              <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-purple-400 mb-5 group-hover:shadow-[0_0_20px_rgba(147,51,234,0.3)] transition-all">
-                {f.icon}
+        {/* Stats bar */}
+        <div style={S.statsBar}>
+          <div style={S.statsInner}>
+            {stats.map(s => (
+              <div key={s.label} style={S.statItem}>
+                <span style={S.statValue}>{s.value}</span>
+                <span style={S.statLabel}>{s.label}</span>
               </div>
-              <h3 className="text-lg font-bold text-white mb-3">{f.title}</h3>
-              <p className="text-gray-400 leading-relaxed text-sm">{f.desc}</p>
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
-      {/* ── AI Copilot Demo ── */}
-      <section className="py-32 px-6 relative">
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-transparent via-purple-950/20 to-transparent pointer-events-none" />
-        <div className="max-w-5xl mx-auto">
-          <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-            transition={{ duration: 0.6, ease }} className="text-center mb-16">
-            <h2 className="text-4xl md:text-6xl font-black tracking-tighter text-white mb-5">Meet your AI Copilot.</h2>
-            <p className="text-gray-400 text-lg max-w-xl mx-auto">Paste any customer message. The AI instantly classifies intent, sets priority, and recommends routing — in under 200ms.</p>
-          </motion.div>
-
-          <motion.div initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-            transition={{ delay: 0.1, duration: 0.7, ease }}
-            className="rounded-2xl border border-white/10 bg-[#0a0a0a] overflow-hidden shadow-[0_30px_80px_rgba(0,0,0,0.6)]">
-            <div className="border-b border-white/5 px-6 py-4 flex items-center gap-3">
-              <div className="w-2.5 h-2.5 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.8)]" />
-              <span className="text-sm font-medium text-gray-300">AI Copilot — Live</span>
-            </div>
-            <div className="p-8 grid md:grid-cols-2 gap-8">
-              <div>
-                <div className="text-xs uppercase font-bold text-gray-500 mb-3 tracking-wider">Customer Message</div>
-                <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-gray-300 text-sm leading-relaxed mb-4 font-mono">
-                  "Hi, I was charged twice for my October subscription — $49.99 appeared twice on my Visa ending in 4242. Please help urgently!"
-                </div>
-                <div className="inline-flex items-center gap-2 text-xs text-gray-500 bg-white/5 border border-white/10 rounded-lg px-3 py-2">
-                  <div className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse" />
-                  AI processing in 182ms...
-                </div>
-              </div>
-              <div>
-                <div className="text-xs uppercase font-bold text-gray-500 mb-3 tracking-wider">AI Analysis Output</div>
-                <div className="space-y-3">
-                  {[
-                    { label: 'Intent Category', value: 'Billing Dispute', color: 'bg-blue-500/10 border-blue-500/20 text-blue-300' },
-                    { label: 'Priority Level', value: '🔴 High', color: 'bg-red-500/10 border-red-500/20 text-red-300' },
-                    { label: 'Suggested Routing', value: 'Finance → Refunds Team', color: 'bg-purple-500/10 border-purple-500/20 text-purple-300' },
-                    { label: 'Confidence Score', value: '97.4%', color: 'bg-green-500/10 border-green-500/20 text-green-300' },
-                  ].map(r => (
-                    <div key={r.label} className={`flex justify-between items-center px-4 py-3 rounded-xl border ${r.color} text-sm`}>
-                      <span className="text-gray-400 text-xs">{r.label}</span>
-                      <span className="font-bold">{r.value}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ── CTA ── */}
-      <section className="py-40 px-6 text-center relative">
-        <div className="absolute inset-0 -z-10 pointer-events-none">
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-purple-600/15 blur-[100px]" />
-        </div>
-        <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-          transition={{ duration: 0.7, ease }}>
-          <h2 className="text-5xl md:text-7xl font-black tracking-tighter text-white mb-6">Ready to ship?</h2>
-          <p className="text-gray-400 text-lg mb-10 max-w-xl mx-auto">Join 500+ teams automating their support with SupportFlow AI. Free tier available, no credit card required.</p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link to="/register">
-              <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }}
-                className="flex items-center gap-2 bg-white text-black font-bold px-8 py-4 rounded-full text-base shadow-[0_0_40px_rgba(255,255,255,0.2)] hover:shadow-[0_0_60px_rgba(255,255,255,0.35)] transition-all">
-                Start building for free <ArrowRight size={18} />
-              </motion.button>
-            </Link>
-            <Link to="/login">
-              <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
-                className="flex items-center gap-2 border border-white/10 bg-white/5 text-white font-semibold px-8 py-4 rounded-full text-base hover:bg-white/10 transition-all backdrop-blur-md">
-                Sign in <ChevronRight size={18} />
-              </motion.button>
-            </Link>
-          </div>
-        </motion.div>
-      </section>
-
-      {/* ── Footer ── */}
-      <footer className="border-t border-white/5 py-10 px-6">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-gray-500">
-          <div className="flex items-center gap-2 font-bold text-white">
-            <div className="w-6 h-6 rounded-md bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center text-xs font-black">S</div>
-            SupportFlow AI
-          </div>
-          <div className="flex gap-6">
-            {['Privacy', 'Terms', 'Docs', 'Status'].map(l => (
-              <a key={l} href="#" className="hover:text-white transition-colors">{l}</a>
             ))}
           </div>
-          <p>© 2025 SupportFlow AI. All rights reserved.</p>
+        </div>
+      </section>
+
+      {/* ── FEATURES ── */}
+      <section style={S.features}>
+        <div style={S.featuresInner}>
+          <div style={{ textAlign: 'center', marginBottom: 64 }}>
+            <div style={S.sectionTag}>What's Inside</div>
+            <h2 style={{ ...S.sectionH2, margin: '12px auto 16px' }}>Your full AI support operations stack</h2>
+            <p style={{ ...S.sectionSub, margin: '0 auto 0' }}>
+              Everything ships out of the box — classifier, chatbot, router, and live analytics.
+            </p>
+          </div>
+
+          <div style={S.grid4}>
+            {features.map((f, i) => (
+              <div
+                key={f.title}
+                style={{
+                  ...S.featureCard,
+                  transform: hoverCard === i ? 'translateY(-8px)' : 'none',
+                  boxShadow: hoverCard === i ? '0 20px 40px rgba(0,0,0,0.12)' : '0 2px 8px rgba(0,0,0,0.04)',
+                }}
+                onMouseEnter={() => setHoverCard(i)}
+                onMouseLeave={() => setHoverCard(null)}
+              >
+                <div style={{ ...S.featureIcon, background: f.color }}>
+                  <f.icon size={22} />
+                </div>
+                <h3 style={S.featureH3}>{f.title}</h3>
+                <p style={S.featureP}>{f.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── CTA BANNER ── */}
+      <section style={S.ctaBanner}>
+        <div style={S.ctaDots} />
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <h2 style={S.ctaH2}>Start classifying tickets with AI today</h2>
+          <p style={S.ctaP}>
+            Register your account and instantly access the AI classifier, smart routing engine, copilot chatbot, and live analytics dashboard.
+          </p>
+          <div style={S.ctaBtns}>
+            <Link to="/register" style={S.ctaBtnWhite}
+              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(-2px)'; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.transform = 'none'; }}
+            >Start Free Trial →</Link>
+            <Link to="/login" style={S.ctaBtnOutline}
+              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.1)'; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
+            >Sign In</Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ── FOOTER ── */}
+      <footer style={S.footer}>
+        <div style={S.footerInner}>
+          <div style={S.footerLogoRow}>
+            <div style={S.footerLogoIcon}>S</div>
+            <span style={S.footerLogoText}>SupportFlow AI</span>
+          </div>
+          <span style={S.footerCopy}>© 2026 SupportFlow AI. All rights reserved.</span>
+          <div style={S.footerLinks}>
+            {['Privacy', 'Terms', 'Contact'].map(l => (
+              <a key={l} href="#" style={S.footerLink}
+                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = '#94a3b8'; }}
+                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = '#64748b'; }}
+              >{l}</a>
+            ))}
+          </div>
         </div>
       </footer>
     </div>
